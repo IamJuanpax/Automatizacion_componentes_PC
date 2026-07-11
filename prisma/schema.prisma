@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Store {
+  id       String    @id @default(uuid())
+  name     String    // Ej: "Compra Gamer", "FullH4rd"
+  baseUrl  String
+  products Product[]
+}
+
+model Product {
+  id           String         @id @default(uuid())
+  name         String         // Ej: "RTX 4060 Ti"
+  storeId      String
+  store        Store          @relation(fields: [storeId], references: [id])
+  url          String
+  isActive     Boolean        @default(true)
+  priceHistory PriceHistory[]
+}
+
+model PriceHistory {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  price     Float
+  createdAt DateTime @default(now())
+}
