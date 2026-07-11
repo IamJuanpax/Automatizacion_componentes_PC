@@ -4,7 +4,7 @@ export default function Home() {
   return (
     <main className="container">
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1>Radar de Hardware 🚀</h1>
+        <h1>HardDrop 🚀</h1>
         <button className="btn">Agregar Producto</button>
       </header>
 

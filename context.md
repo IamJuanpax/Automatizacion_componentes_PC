@@ -1,4 +1,4 @@
-📋 Plan de Proyecto: Radar de Hardware ($0 Budget)📌 
+📋 Plan de Proyecto: HardDrop ($0 Budget)📌 
 
 Módulo 1: Infraestructura y Base de Datos (Supabase)El modelo relacional debe soportar la flexibilidad de múltiples tiendas y mantener un histórico para calcular las ofertas basadas en porcentajes.Esquema de Base de Datos (PostgreSQL via Prisma ORM)Tabla Store (Tiendas):id (UUID, PK)name (String, Ej: "Compra Gamer", "FullH4rd")baseUrl (String)Tabla Product (Productos a monitorear):id (UUID, PK)name (String, Ej: "RTX 4060 Ti")storeId (FK $\rightarrow$ Store.id)url (String, URL específica del producto)isActive (Boolean, default: true)Tabla PriceHistory (Historial de Precios):id (UUID, PK)productId (FK $\rightarrow$ Product.id)price (Float, Precio en ARS)createdAt (Timestamp, default: now())📌 
 

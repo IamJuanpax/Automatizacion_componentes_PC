@@ -1,4 +1,4 @@
-name: Hardware Price Monitor
+name: HardDrop Price Monitor
 
 on:
   schedule:

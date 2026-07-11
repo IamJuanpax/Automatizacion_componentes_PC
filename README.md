@@ -1,6 +1,6 @@
-# Radar de Hardware 🚀 — Monitoreo y Alertas de Precios ($0 Budget)
+# HardDrop 🚀 — Monitoreo y Alertas de Precios de Hardware ($0 Budget)
 
-**Radar de Hardware** es una solución automatizada y sin costo (Zero-Budget) para monitorear precios de componentes de PC en las principales tiendas de hardware de Argentina (como **Compra Gamer** y **FullH4rd**). El sistema detecta automáticamente ofertas significativas (bajadas de precio mayores al 8%), envía alertas en tiempo real mediante un **Bot de Telegram**, y proporciona un **Panel Web** desarrollado en Next.js para gestionar productos y visualizar el historial de variaciones mediante gráficos interactivos.
+**HardDrop** es una solución automatizada y sin costo (Zero-Budget) para monitorear precios de componentes de PC en las principales tiendas de hardware de Argentina (como **Compra Gamer** y **FullH4rd**). El sistema detecta automáticamente ofertas significativas (bajadas de precio mayores al 8%), envía alertas en tiempo real mediante un **Bot de Telegram**, y proporciona un **Panel Web** desarrollado en Next.js para gestionar productos y visualizar el historial de variaciones mediante gráficos interactivos.
 
 ---
 
