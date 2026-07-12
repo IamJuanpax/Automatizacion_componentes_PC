@@ -1,54 +1,147 @@
 import { chromium } from 'playwright';
 import { ScraperFactory } from './factories/ScraperFactory';
 import { TelegramService } from './services/TelegramService';
-// import { PrismaClient } from '@prisma/client'; // Descomentar al integrar DB real
+import { PrismaClient } from '@prisma/client';
 import * as dotenv from 'dotenv';
+import * as path from 'path';
 
-dotenv.config({ path: '../.env' }); // Apuntar al .env en la raíz
+// Cargar variables de entorno desde la raíz del proyecto usando ruta absoluta basada en __dirname
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 async function main() {
-  console.log('Iniciando monitoreo de hardware...');
+  console.log('Iniciando monitoreo de hardware real por catálogo...');
   
-  // const prisma = new PrismaClient();
+  const prisma = new PrismaClient();
   const telegramService = new TelegramService();
-  const browser = await chromium.launch();
+  
+  // En producción (ej. GitHub Actions) se usa headless, localmente se usa non-headless para resolver Cloudflare
+  const isHeadless = process.env.HEADLESS === 'true' || process.env.NODE_ENV === 'production';
+  
+  const browser = await chromium.launch({
+    headless: isHeadless,
+    args: [
+      '--disable-blink-features=AutomationControlled',
+      '--no-sandbox',
+      '--disable-setuid-sandbox'
+    ]
+  });
+  
+  // Configuración de catálogos a monitorear ligados a las tiendas de la DB
+  const STORES_TO_MONITOR = [
+    {
+      storeId: 'compragamer-uuid-placeholder',
+      catalogUrl: 'https://compragamer.com/productos?cate=6',
+      name: 'Compra Gamer'
+    },
+    {
+      storeId: 'fullh4rd-uuid-placeholder',
+      catalogUrl: 'https://fullh4rd.com.ar/placas-de-video/nvidia',
+      name: 'FullH4rd'
+    }
+  ];
   
   try {
-    const context = await browser.newContext();
-    const page = await context.newPage();
+    const context = await browser.newContext({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      viewport: { width: 1366, height: 768 },
+      locale: 'es-AR',
+      timezoneId: 'America/Argentina/Buenos_Aires'
+    });
     
-    // Aquí se leerían los productos de la base de datos
-    const mockProducts = [
-      { id: '1', name: 'RTX 4060 Ti', url: 'https://compragamer.com/mock-url-4060' },
-      { id: '2', name: 'Ryzen 5 7600X', url: 'https://fullh4rd.com.ar/mock-url-7600x' }
-    ];
+    // Ocultar la propiedad navigator.webdriver que delata a los bots
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', {
+        get: () => undefined,
+      });
+    });
 
-    for (const product of mockProducts) {
+    const page = await context.newPage();
+
+    for (const store of STORES_TO_MONITOR) {
       try {
-        console.log(`Scrapeando: ${product.name} en ${product.url}`);
-        const scraper = ScraperFactory.getScraper(product.url);
+        console.log(`\n=== Procesando Tienda: ${store.name} ===`);
+        const scraper = ScraperFactory.getScraper(store.catalogUrl);
         
-        // Mocking para no fallar si las URLs no son reales durante el init
-        // const currentPrice = await scraper.scrapePrice(page, product.url);
-        console.log(`Simulando obtención de precio para ${product.name}...`);
-        const currentPrice = 400000; // Mock
-        
-        // Lógica de alerta simulada
-        const lastPrice = 450000;
-        const discount = ((lastPrice - currentPrice) / lastPrice) * 100;
-        
-        if (currentPrice < lastPrice && discount > 8) {
-          console.log(`Oferta encontrada para ${product.name}! Enviando alerta...`);
-          await telegramService.sendOfferAlert(product.name, lastPrice, currentPrice, discount, product.url);
+        // Ejecutar scraping del catálogo completo de la tienda
+        const scrapedProducts = await scraper.scrapeCatalog(page, store.catalogUrl);
+        console.log(`Se encontraron ${scrapedProducts.length} productos en el catálogo de ${store.name}.`);
+
+        for (const scraped of scrapedProducts) {
+          try {
+            // 1. Buscar si el producto ya existe en la base de datos por su URL
+            let dbProduct = await prisma.product.findFirst({
+              where: { url: scraped.url },
+              include: {
+                priceHistory: {
+                  orderBy: { createdAt: 'desc' },
+                  take: 1
+                }
+              }
+            });
+
+            // 2. Si no existe, registrar el producto nuevo
+            if (!dbProduct) {
+              dbProduct = await prisma.product.create({
+                data: {
+                  name: scraped.name,
+                  url: scraped.url,
+                  storeId: store.storeId,
+                  isActive: true
+                },
+                include: {
+                  priceHistory: true // Retorna array vacío
+                }
+              });
+              console.log(`[NUEVO] Registrado producto en base de datos: ${scraped.name}`);
+            }
+
+            const currentPrice = scraped.price;
+            const lastHistory = dbProduct.priceHistory[0];
+
+            // 3. Registrar el precio actual en el historial siempre
+            await prisma.priceHistory.create({
+              data: {
+                productId: dbProduct.id,
+                price: currentPrice
+              }
+            });
+
+            // 4. Comparar precios si existe registro histórico anterior
+            if (lastHistory) {
+              const lastPrice = lastHistory.price;
+              const discount = ((lastPrice - currentPrice) / lastPrice) * 100;
+              
+              if (currentPrice < lastPrice) {
+                console.log(`Variación para ${scraped.name}: Anterior = $${lastPrice} | Nuevo = $${currentPrice} | Descuento = ${discount.toFixed(2)}%`);
+                
+                // Alertar si el descuento supera el 15% (pedido del usuario)
+                if (discount > 15) {
+                  console.log(`🚨 ¡OFERTA DETECTADA (>15%)! Enviando alerta a Telegram...`);
+                  await telegramService.sendOfferAlert(scraped.name, lastPrice, currentPrice, discount, scraped.url);
+                }
+              }
+            } else {
+              console.log(`[Primer Registro] Guardado precio inicial para ${scraped.name}: $${currentPrice}`);
+            }
+          } catch (productErr) {
+            console.error(`Error procesando item del catálogo (${scraped.name}):`, productErr);
+          }
         }
-      } catch (err) {
-        console.error(`Error procesando ${product.name}:`, err);
+      } catch (storeErr) {
+        console.error(`Error procesando la tienda ${store.name}:`, storeErr);
+        try {
+          const screenshotPath = `error-${store.name.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+          await page.screenshot({ path: screenshotPath });
+          console.log(`Screenshot de error de tienda guardado en: ${screenshotPath}`);
+        } catch (screenshotErr) {
+          console.error('No se pudo tomar el screenshot de error de la tienda:', screenshotErr);
+        }
       }
     }
   } finally {
     await browser.close();
-    // await prisma.$disconnect();
-    console.log('Proceso finalizado.');
+    await prisma.$disconnect();
+    console.log('\nProceso de monitoreo finalizado.');
   }
 }
 

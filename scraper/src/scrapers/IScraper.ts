@@ -1,5 +1,11 @@
 import { Page } from 'playwright';
 
+export interface ScrapedProduct {
+  name: string;
+  url: string;
+  price: number;
+}
+
 export interface IScraper {
-  scrapePrice(page: Page, url: string): Promise<number>;
+  scrapeCatalog(page: Page, catalogUrl: string): Promise<ScrapedProduct[]>;
 }
