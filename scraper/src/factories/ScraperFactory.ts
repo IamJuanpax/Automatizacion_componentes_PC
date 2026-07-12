@@ -1,6 +1,6 @@
-import { IScraper } from './scrapers/IScraper';
-import { CompraGamerScraper } from './scrapers/CompraGamerScraper';
-import { FullH4rdScraper } from './scrapers/FullH4rdScraper';
+import { IScraper } from '../scrapers/IScraper';
+import { CompraGamerScraper } from '../scrapers/CompraGamerScraper';
+import { FullH4rdScraper } from '../scrapers/FullH4rdScraper';
 
 export class ScraperFactory {
   static getScraper(url: string): IScraper {
