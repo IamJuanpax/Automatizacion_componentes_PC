@@ -25,6 +25,9 @@ jobs:
         run: npx playwright install --with-deps chromium
         working-directory: ./scraper
 
+      - name: Build Scraper
+        run: npm run build:scraper
+
       - name: Run Scraper Script
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
