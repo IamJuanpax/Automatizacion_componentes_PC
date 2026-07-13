@@ -62,8 +62,37 @@ async function main() {
         console.log(`\n=== Procesando Tienda: ${store.name} ===`);
         const scraper = ScraperFactory.getScraper(store.catalogUrl);
         
-        // Ejecutar scraping del catálogo completo de la tienda
-        const scrapedProducts = await scraper.scrapeCatalog(page, store.catalogUrl);
+        let scrapedProducts: any[] = [];
+        let success = false;
+        const maxAttempts = 3;
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          try {
+            scrapedProducts = await scraper.scrapeCatalog(page, store.catalogUrl);
+            
+            // Considerar como error temporal si devuelve 0 elementos (ej. página vacía por delay)
+            if (scrapedProducts.length === 0) {
+              throw new Error('El scraper obtuvo 0 productos en el catálogo.');
+            }
+            
+            success = true;
+            break;
+          } catch (err) {
+            const errMsg = err instanceof Error ? err.message : String(err);
+            console.warn(`[Intento ${attempt}/${maxAttempts}] Falló scraping en ${store.name}: ${errMsg}`);
+            
+            if (attempt < maxAttempts) {
+              const delayMs = Math.pow(2, attempt) * 1000; // 2s, 4s
+              console.log(`Reintentando en ${delayMs / 1000} segundos...`);
+              await page.waitForTimeout(delayMs);
+            }
+          }
+        }
+
+        if (!success) {
+          throw new Error(`Fallo definitivo en ${store.name} tras ${maxAttempts} intentos.`);
+        }
+
         console.log(`Se encontraron ${scrapedProducts.length} productos en el catálogo de ${store.name}.`);
 
         for (const scraped of scrapedProducts) {
