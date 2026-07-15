@@ -53,22 +53,22 @@ export default function ProductsView({ initialProducts }: ProductsViewProps) {
     return 0;
   };
 
-  // 1. Obtener Top Ofertas (más del 0% de descuento, ordenado de mayor a menor, máx 3)
-  const topOffers = [...initialProducts]
-    .map(p => ({ product: p, discount: getProductDiscount(p) }))
-    .filter(item => item.discount > 0)
-    .sort((a, b) => b.discount - a.discount)
-    .slice(0, 3);
-
-  // 2. Filtrar productos completos
-  let filteredProducts = initialProducts.filter((product) => {
+  // 1. Filtrar productos completos por búsqueda y tienda
+  const matchedProducts = initialProducts.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
     const matchesStore = storeFilter === 'all' || product.storeId === storeFilter;
     return matchesSearch && matchesStore;
   });
 
-  // 3. Ordenar productos
-  filteredProducts = filteredProducts.sort((a, b) => {
+  // 2. Obtener Top Ofertas basadas en los productos filtrados (más del 0% de descuento, ordenado de mayor a menor, máx 3)
+  const topOffers = [...matchedProducts]
+    .map(p => ({ product: p, discount: getProductDiscount(p) }))
+    .filter(item => item.discount > 0)
+    .sort((a, b) => b.discount - a.discount)
+    .slice(0, 3);
+
+  // 3. Ordenar productos para la grilla principal
+  const filteredProducts = [...matchedProducts].sort((a, b) => {
     const aPrice = a.priceHistory[0]?.price || 0;
     const bPrice = b.priceHistory[0]?.price || 0;
 
