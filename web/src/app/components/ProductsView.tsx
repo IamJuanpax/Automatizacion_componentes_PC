@@ -121,7 +121,7 @@ export default function ProductsView({ initialProducts }: ProductsViewProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-gamer"
-                      style={{ background: 'linear-gradient(135deg, #00ff88 0%, #00b3ff 100%)', boxShadow: '0 4px 15px rgba(0, 255, 136, 0.3)' }}
+                      style={{ background: 'linear-gradient(135deg, #00ff88 0%, #00b3ff 100%)', boxShadow: '0 4px 15px rgba(0, 255, 136, 0.3)', color: '#060709' }}
                     >
                       Aprovechar Oferta
                     </a>
