@@ -107,7 +107,7 @@ export default function ProductsView({ initialProducts }: ProductsViewProps) {
                         OFERTA -{discount.toFixed(0)}%
                       </span>
                     </div>
-                    <h3 className="product-title" style={{ fontSize: '1.25rem' }}>
+                    <h3 className="product-title" style={{ fontSize: '1.1rem', height: '3.2rem', lineHeight: '1.45' }}>
                       {product.name}
                     </h3>
                   </div>
